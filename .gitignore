@@ -6,9 +6,13 @@ dist/
 build/
 
 # Rust/Tauri
-src-tauri/target/
+src-tauri/target/*
 src-tauri/.cargo/
 src-tauri/Cargo.lock
+target/
+
+
+
 
 # IDE
 .vscode/

@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useAppStore } from '../../stores/appStore';
 import { MemoWithImages } from '../../types';
-import { Bell, Folder, MoreVertical, Edit2, Trash2, FolderInput, Check } from 'lucide-react';
+import { Bell, Folder, MoreVertical, Edit2, Trash2, FolderInput, Check, Copy } from 'lucide-react';
 
 interface MemoCardProps {
   memo: MemoWithImages;

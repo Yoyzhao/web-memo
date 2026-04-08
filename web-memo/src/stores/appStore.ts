@@ -73,6 +73,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   selectedMemo: null,
   isMemoModalOpen: false,
   isFolderModalOpen: false,
+  isSettingsModalOpen: false,
   isLoading: true,
   memoCount: 0,
   reminderCount: 0,

@@ -1,14 +1,28 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useAppStore } from '../../stores/appStore';
-import { X, Folder, Bell, Repeat, FolderOpen, Upload } from 'lucide-react';
+import { api } from '../../services/api';
+import { X, Folder, Bell, Repeat, FolderOpen, Upload, Loader2 } from 'lucide-react';
 
 export function SettingsModal() {
   const { isSettingsModalOpen, closeSettingsModal, settings, updateSettings } = useAppStore();
-  const [databasePath, setDatabasePath] = useState(settings.databasePath);
+  const [databasePath, setDatabasePath] = useState('');
   const [reminderSound, setReminderSound] = useState(settings.reminderSound);
   const [customAudioPath, setCustomAudioPath] = useState('');
   const [repeatCount, setRepeatCount] = useState(settings.reminderRepeatCount);
+  const [isMigrating, setIsMigrating] = useState(false);
+  const [migrationError, setMigrationError] = useState<string | null>(null);
+  const [initialPath, setInitialPath] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (isSettingsModalOpen) {
+      api.database.getPath().then(path => {
+        setDatabasePath(path);
+        setInitialPath(path);
+      }).catch(console.error);
+      setMigrationError(null);
+    }
+  }, [isSettingsModalOpen]);
 
   const handleSelectFolder = async () => {
     try {
@@ -47,7 +61,23 @@ export function SettingsModal() {
     }
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    setMigrationError(null);
+
+    if (databasePath !== initialPath && databasePath.trim() !== '') {
+      setIsMigrating(true);
+      try {
+        const newDbPath = databasePath.endsWith('.db') ? databasePath : `${databasePath}\\web-memo.db`;
+        await api.database.migrate(newDbPath);
+        setInitialPath(newDbPath);
+      } catch (error) {
+        setMigrationError(error as string);
+        setIsMigrating(false);
+        return;
+      }
+      setIsMigrating(false);
+    }
+
     updateSettings({
       databasePath,
       reminderSound,
@@ -125,6 +155,14 @@ export function SettingsModal() {
                 <FolderOpen className="w-5 h-5" />
               </button>
             </div>
+            {migrationError && (
+              <p className="mt-2 text-sm text-red-500">{migrationError}</p>
+            )}
+            {databasePath !== initialPath && databasePath.trim() !== '' && (
+              <p className="mt-2 text-sm" style={{ color: 'var(--primary-color)' }}>
+                保存后将迁移数据库到新位置
+              </p>
+            )}
           </div>
 
           <div>
@@ -218,7 +256,8 @@ export function SettingsModal() {
         >
           <button
             onClick={closeSettingsModal}
-            className="px-4 py-2 rounded-lg text-sm font-medium border transition-colors hover:bg-[var(--bg-color)]"
+            disabled={isMigrating}
+            className="px-4 py-2 rounded-lg text-sm font-medium border transition-colors hover:bg-[var(--bg-color)] disabled:opacity-50"
             style={{
               borderColor: 'var(--border-color)',
               color: 'var(--text-primary)',
@@ -228,13 +267,15 @@ export function SettingsModal() {
           </button>
           <button
             onClick={handleSave}
-            className="px-4 py-2 rounded-lg text-sm font-medium transition-all hover:-translate-y-0.5"
+            disabled={isMigrating}
+            className="px-4 py-2 rounded-lg text-sm font-medium transition-all hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
             style={{
               backgroundColor: 'var(--primary-color)',
               color: 'white',
             }}
           >
-            保存
+            {isMigrating && <Loader2 className="w-4 h-4 animate-spin" />}
+            {isMigrating ? '迁移中...' : '保存'}
           </button>
         </div>
       </div>
